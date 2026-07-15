@@ -1,0 +1,137 @@
+<script setup>
+// import { useNotificationStore } from "src/stores/Utilities/notification-store";
+// import { onMounted, ref } from "vue";
+// import { useRouter } from "vue-router";
+// import { type } from "src/hooks/notif-types";
+// import { SessionStorage, useQuasar } from "quasar";
+
+// const $q = useQuasar();
+// const rows = ref([]);
+// const router = useRouter();
+// const notifStore = useNotificationStore();
+// const counter = ref(0);
+// const emp_id = ref("");
+
+// const getNotifications = async () => {
+//   const response = await notifStore.getNotifications(emp_id.value);
+//   const data = countByType(response);
+
+//   return data;
+// };
+
+// const markAllAsRead = async () => {
+//   await notifStore.markNotificationsAsRead(emp_id.value);
+
+//   try {
+//     $q.notify({
+//       type: "positive",
+//       message: `Marked all notifications as read.`,
+//     });
+
+//     rows.value = await getNotifications();
+//     counter.value = rows.value.length;
+//   } catch (error) {
+//     $q.notify({
+//       type: "negative",
+//       message: `${error.response.data.message}`,
+//     });
+//   }
+// };
+
+// function countByType(objList) {
+//   const counts = {};
+
+//   objList.forEach((obj) => {
+//     if (counts[obj.transaction_type]) {
+//       counts[obj.transaction_type]++;
+//     } else {
+//       counts[obj.transaction_type] = 1;
+//     }
+//   });
+
+//   return Object.entries(counts).map(([transaction_type, count]) => {
+//     return { transaction_type, count };
+//   });
+// }
+
+// onMounted(async () => {
+//   emp_id.value = await SessionStorage.getItem("auth-store");
+//   if (emp_id.value !== "" && emp_id.value !== null) {
+//     rows.value = await getNotifications();
+//     counter.value = rows.value.length;
+//   }
+// });
+
+// const route_directory = {
+//   1: "hr-route-skip-level-dashboard",
+//   2: "hr-route-manpower-request-dashboard",
+//   3: "hr-route-manpower-request-dashboard",
+//   4: "hr-route-coe-dashboard",
+//   5: "hr-route-entry-interview-dashboard",
+// };
+
+// const handleRedirect = (type) => {
+//   router.push({
+//     name: route_directory[type],
+//   });
+// };
+</script>
+
+<template>
+  <div class="q-py-sm q-px-sm">
+    <q-btn
+      title="Notifications"
+      icon="notifications"
+      dense
+      round
+      flat
+      class="self-end bg-primary"
+    >
+      <q-badge color="red" floating rounded>{{ 0 }}</q-badge>
+      <q-menu transition-show="flip-right" transition-hide="flip-left">
+        <q-list
+          v-if="counter > 0"
+          bordered
+          style="min-width: 300px; max-height: 500px"
+        >
+          <!--
+          <q-item
+            clickable
+            v-ripple
+            v-for="data in rows"
+            :key="data.id"
+            @click="() => handleRedirect(data.transaction_type)"
+          >
+            <q-item-section side class="text-weight-bolder">
+              <div>
+                <q-icon color="indigo-14" name="info" />
+                {{ data.count + " " + type[data.transaction_type] }}
+              </div>
+            </q-item-section>
+            <q-item-section class="absolute-right">
+              <q-icon color="indigo-14" name="more_vert" />
+            </q-item-section>
+          </q-item>
+          <q-item clickable v-ripple @click="markAllAsRead()">
+            <q-item-section side class="text-weight-bolder text-black">
+              <div>Mark All as read.</div>
+            </q-item-section>
+          </q-item>
+        </q-list>
+
+      if no notif
+        <q-list
+          v-if="counter == 0"
+          bordered
+          style="min-width: 300px; max-height: 500px"
+        >
+          <q-item clickable v-ripple>
+            <q-item-section side class="text-weight-bolder">
+              <div>No notifications yet.</div>
+            </q-item-section>
+          </q-item> -->
+        </q-list>
+      </q-menu>
+    </q-btn>
+  </div>
+</template>

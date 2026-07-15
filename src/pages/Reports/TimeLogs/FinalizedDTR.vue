@@ -1,0 +1,304 @@
+<script setup>
+import PageTitle from "src/components/PageTitle.vue";
+import PageWrapper from "src/components/PageWrapper.vue";
+import CardContainer from "src/components/CardContainer.vue";
+import { columns } from "./constants/columns";
+import { ref, reactive, onMounted } from "vue";
+import FormDialog from "src/components/FormDialog.vue";
+import EmployeeSelectorAll from "src/components/Selectors/EmployeeSelectorAll.vue";
+import { useQuasar } from "quasar";
+import { useFinalizedDTRStore } from "src/stores/Reports/FinalDTRPerEmp/final-dtr-emp-store";
+import DatePeriodDialog from "src/components/CustomDialogs/DatePeriodDialog.vue";
+import LoadingComponent from "src/components/LoadingComponent.vue";
+
+const InitialValues = {
+  Employee: "",
+};
+
+const fetching = ref(false);
+const filter = ref("");
+const $q = useQuasar();
+const finalizedDtrStore = useFinalizedDTRStore();
+const rows = ref([]);
+const row_data = ref(null);
+const data = reactive(InitialValues);
+
+const show = reactive({
+  show: false,
+  action: null,
+  icon: "archive",
+  title: "",
+});
+
+const date_dialog = reactive({
+  show: false,
+  action: null,
+  icon: "archive",
+  title: "",
+  data: { start_date: "", end_date: "" },
+  state: false,
+});
+
+const extract = async () => {
+  fetching.value = true;
+  rows.value = await finalizedDtrStore.getCutoff(data.Employee);
+  if (rows.value.length == 0) {
+    $q.notify({
+      type: "negative",
+      message: `No Records Found!`,
+    });
+  }
+  fetching.value = false;
+};
+
+const showDialog = (action, type, row) => {
+  const valid = validator();
+  if (!valid) {
+    return;
+  }
+
+  if (type == "extract") {
+    show.show = true;
+    show.action = action;
+    show.title = "Extract Cutoffs for this Employee?";
+  } else if (type == "print") {
+    show.show = true;
+    show.action = action;
+    row_data.value = row;
+    show.title = "Print this cutoff?";
+  } else if (type == "all") {
+    show.show = true;
+    show.action = action;
+    show.title = "Print all finalized DTR for this Employee?";
+  } else if (type == "range") {
+    date_dialog.show = true;
+    date_dialog.action = action;
+    date_dialog.title = "Extract DTR for this Employee?";
+  }
+};
+
+const validator = () => {
+  if (data.Employee == "") {
+    $q.notify({
+      type: "negative",
+      message: `Employee is required!`,
+    });
+    return false;
+  }
+  return true;
+};
+
+const printDetails = async () => {
+  fetching.value = true;
+
+  const formData = {
+    empid: data.Employee,
+    month: row_data.value.month,
+    year: row_data.value.year,
+  };
+
+  try {
+    const response = await finalizedDtrStore.print(formData);
+
+    const { responseURL } = response?.request;
+
+    // forms
+    window.open(
+      responseURL,
+      `finalized_dtr_for_${formData.empid}_${formData.month}_${formData.year}`,
+      "status=1,toolbar=1,menubar=1"
+    );
+  } catch (error) {
+    $q.notify({
+      type: "negative",
+      message: `${error.response.data.message}.`,
+    });
+  }
+  fetching.value = false;
+};
+
+const printAll = async () => {
+  fetching.value = true;
+
+  const formData = {
+    empid: data.Employee,
+  };
+
+  try {
+    const response = await finalizedDtrStore.printAll(formData);
+
+    const { responseURL } = response?.request;
+
+    // forms
+    window.open(
+      responseURL,
+      `finalized_dtr_for_${formData.empid}`,
+      "status=1,toolbar=1,menubar=1"
+    );
+  } catch (error) {
+    $q.notify({
+      type: "negative",
+      message: `${error.response.data.message}.`,
+    });
+  }
+  fetching.value = false;
+};
+
+const printRange = async () => {
+  fetching.value = true;
+  date_dialog.state = true;
+
+  if (date_dialog.data.start_date == "" || date_dialog.data.end_date == "") {
+    $q.notify({
+      type: "negative",
+      message: `Please indicate date period.`,
+    });
+    fetching.value = false;
+    return;
+  }
+
+  const formData = {
+    empid: data.Employee,
+    start_period: date_dialog.data.start_date,
+    end_period: date_dialog.data.end_date,
+  };
+
+  try {
+    const response = await finalizedDtrStore.printRange(formData);
+
+    const { responseURL } = response?.request;
+
+    // forms
+    window.open(
+      responseURL,
+      `finalized_dtr_for_${formData.empid}_${formData.start_period}_${formData.end_period}`,
+      "status=1,toolbar=1,menubar=1"
+    );
+
+    date_dialog.show = false;
+    date_dialog.data.start_date = "";
+    date_dialog.data.end_date = "";
+  } catch (error) {
+    $q.notify({
+      type: "negative",
+      message: `${error.response.data.message}.`,
+    });
+  }
+  date_dialog.state = false;
+  fetching.value = false;
+};
+</script>
+
+<template>
+  <PageWrapper>
+    <PageTitle />
+    <CardContainer>
+      <EmployeeSelectorAll
+        :data="data"
+        :custom_css="'col-12'"
+        :custom_label="'Employee'"
+      />
+      <div class="text-right q-mt-sm q-mr-sm">
+        <q-btn
+          color="primary"
+          icon="room_preferences"
+          label="Extract"
+          @click="showDialog(extract, 'all', null)"
+        />
+      </div>
+    </CardContainer>
+
+    <CardContainer v-if="rows.length > 0">
+      <q-table
+        flat
+        bordered
+        dense
+        :rows="rows"
+        :columns="columns"
+        row-key="id"
+        :filter="filter"
+        :loading="fetching"
+        :rows-per-page-options="[10, 20]"
+        no-data-label="No Records available."
+      >
+        <template v-slot:top>
+          <h5>Payroll Cutoffs</h5>
+          <q-space />
+          <q-btn-dropdown
+            class="q-mr-md"
+            split
+            color="primary"
+            push
+            glossy
+            no-caps
+            icon="print"
+            label="Print"
+          >
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                @click="showDialog(printAll, 'all', null)"
+              >
+                <q-item-section>
+                  <q-item-label>All Finalized DTR</q-item-label>
+                </q-item-section>
+
+                <q-tooltip class="bg-primary"
+                  >Print all finalized DTR</q-tooltip
+                >
+              </q-item>
+
+              <q-item
+                clickable
+                v-close-popup
+                @click="showDialog(printRange, 'range', null)"
+              >
+                <q-item-section>
+                  <q-item-label>Finalized DTR by date</q-item-label>
+                </q-item-section>
+
+                <q-tooltip class="bg-primary"
+                  >Print finalized DTR by date</q-tooltip
+                >
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
+
+          <q-input
+            borderless
+            dense
+            debounce="300"
+            class="col-xs-12 col-md-2 q-mr-md"
+            v-model="filter"
+            placeholder="Search"
+          >
+            <template v-slot:append>
+              <q-icon name="search" />
+            </template>
+          </q-input>
+        </template>
+
+        <template v-slot:body-cell-action="props">
+          <q-td>
+            <q-btn
+              dense
+              round
+              flat
+              icon="print"
+              align="center"
+              @click="showDialog(printDetails, 'print', props.row)"
+            >
+              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                {{ "PRINT DTR" }}
+              </q-tooltip>
+            </q-btn>
+          </q-td>
+        </template></q-table
+      ></CardContainer
+    >
+    <DatePeriodDialog :dialog="date_dialog" />
+    <FormDialog :data="show" />
+  </PageWrapper>
+  <LoadingComponent :isSubmitting="fetching" />
+</template>
