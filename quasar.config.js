@@ -62,7 +62,7 @@ module.exports = configure(function (/* ctx */) {
       // rebuildCache: true, // rebuilds Vite/linter/etc cache on startup
 
       //  publicPath: '/payroll',
-      publicPath: "/payroll-system",
+      publicPath: "/payroll",
       // analyze: true,
       // env: {},
       // rawDefine: {}
